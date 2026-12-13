@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>GenderChain — Administration</title>
+<style>
+:root{--ink:#1b1730;--bg:#f5f3fb;--line:#ded8f0;--ac:#6d28d9;--ok:#157347;--bad:#b3261e;--mut:#625c7a}
+*{box-sizing:border-box;margin:0;padding:0}body{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:1000px;margin:0 auto;padding:0 16px}header{background:var(--ink);color:#fff;padding:14px 0}header .w{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}nav button{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:8px;font:600 .88rem inherit;cursor:pointer}nav .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}h2{font-size:1.1rem;margin-bottom:10px}h3{font-size:.95rem;margin:14px 0 6px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.k{background:#faf8ff;border:1px solid var(--line);border-radius:10px;padding:12px}.k b{display:block;font-size:1.6rem}.k span{font-size:.78rem;color:var(--mut)}
+label{display:flex;flex-direction:column;gap:3px;font-size:.8rem;font-weight:600;color:var(--mut);margin-top:8px}input,select,textarea{font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:#fff;width:100%}textarea{min-height:200px}
+.b{border:0;background:var(--ac);color:#fff;padding:10px 16px;border-radius:8px;font:700 .88rem inherit;cursor:pointer;margin:10px 6px 0 0}.b.s{background:#fff;color:var(--ink);border:1px solid var(--line)}.b.d{background:var(--bad)}.b:disabled{opacity:.5}.b.sm{padding:5px 9px;font-size:.76rem;margin:0}
+table{width:100%;border-collapse:collapse;font-size:.84rem}.t{overflow-x:auto}th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:.72rem;text-transform:uppercase;color:var(--mut)}
+.m{font-family:ui-monospace,monospace;font-size:.76rem;word-break:break-all}.tag{padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700}.ok{background:#dcf3e6;color:var(--ok)}.wn{background:#fdebd0;color:#b45309}
+.hid{display:none}.mut{color:var(--mut);font-size:.88rem}.msg{margin-top:8px;font-size:.88rem;min-height:1.2em}pre{background:#171326;color:#e6dfff;padding:12px;border-radius:8px;overflow:auto;font-size:.78rem;white-space:pre-wrap;word-break:break-all}
+.pv p,.pv li{margin:.5em 0}.pv ul{padding-left:1.2em}.bar{display:flex;align-items:flex-end;gap:3px;height:140px;margin:10px 0}.bar i{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-width:4px;position:relative}.bar i.v{background:#d8c8fa;position:absolute;inset:auto 0 0 0}
+</style>
+</head>
+<body>
+<header><div class="w"><b>GenderChain — Administration</b><span><span id="who" class="mut" style="color:#cfc7ee"></span> <button class="b s sm" id="out" style="display:none">Se déconnecter</button></span></div></header>
+<main class="w">
+<section id="login" class="card" style="max-width:420px;margin:30px auto"><h2>Connexion administrateur</h2>
+  <form id="lf"><label>E-mail<input id="le" type="email" autocomplete="email" required></label><label>Mot de passe<input id="lp" type="password" autocomplete="current-password" required></label>
+  <button class="b" type="submit">Se connecter</button><p class="msg" id="lm"></p></form><p class="mut">Les comptes non administrateurs sont refusés, même avec un mot de passe correct.</p></section>
+
+<div id="app" class="hid">
+<nav id="tabs"><button data-t="stats" class="on">Audience</button><button data-t="posts">Articles</button><button data-t="certs">Certificats</button></nav>
+
+<section id="p-stats" class="card"><h2>Fréquentation du site</h2>
+  <label style="max-width:200px">Période<select id="days"><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="90">90 jours</option></select></label>
+  <div class="g" id="kp" style="margin-top:12px"></div><h3>Sessions par jour (barre pleine) et pages vues (barre claire)</h3><div class="bar" id="chart"></div>
+  <div class="g"><div><h3>Pages les plus vues</h3><div class="t" id="tp"></div></div><div><h3>Provenance</h3><div class="t" id="tr"></div></div><div><h3>Appareils</h3><div class="t" id="td"></div></div></div>
+  <p class="mut" style="margin-top:12px">Mesure anonyme : aucun cookie, aucune adresse IP, aucun suivi entre sites. Une « session » correspond à une visite dans un onglet ; ce n'est pas un nombre de personnes uniques.</p></section>
+
+<section id="p-posts" class="card hid"><h2>Articles et mises à jour</h2><div class="t" id="pl"></div><button class="b" id="newp">Nouvel article</button>
+  <form id="pf" class="hid" style="margin-top:14px"><input type="hidden" id="pid">
+  <label>Titre<input id="pt" maxlength="140" required></label><label>Adresse de l'article (lettres minuscules, chiffres, tirets)<input id="ps" maxlength="80" required pattern="[a-z0-9-]{3,80}"></label>
+  <label>Catégorie<select id="pc"><option value="actualite">Actualité</option><option value="article">Article</option><option value="evenement">Événement</option></select></label>
+  <label>Résumé (300 caractères maximum)<input id="px" maxlength="300"></label><label>Image de couverture (lien https, facultatif)<input id="pu" type="url"></label>
+  <label>Texte (## pour un titre, - pour une liste, **gras**, [texte](https://lien))<textarea id="pb" maxlength="20000" required></textarea></label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input id="pp" type="checkbox" style="width:auto"> Publier sur le site</label>
+  <button class="b" type="submit">Enregistrer</button><button class="b s" type="button" id="pv">Aperçu</button><button class="b d hid" type="button" id="pd">Supprimer</button><p class="msg" id="pm"></p><div class="pv card hid" id="pvv"></div></form></section>
+
+<section id="p-certs" class="card hid"><h2>Certificats vérifiables</h2>
+  <p class="mut">Chaque certificat reçoit un code unique et une empreinte. Les empreintes sont regroupées, puis une seule racine est inscrite sur Cardano : n'importe qui peut ensuite vérifier un certificat sans nous faire confiance.</p>
+  <form id="cf"><div class="g"><label>Nom du titulaire<input id="cn" maxlength="100" required></label><label>E-mail du titulaire (facultatif, lui permet de voir son certificat dans « Mon compte »)<input id="ce" type="email"></label>
+  <label>Type<select id="ck"><option value="volontariat">Volontariat</option><option value="formation">Formation</option><option value="atelier">Atelier</option></select></label>
+  <label>Intitulé<input id="ct" maxlength="140" required placeholder="ex. Volontaire GenderChain 2026"></label><label>Date de délivrance<input id="cd" type="date" required></label></div>
+  <button class="b" type="submit">Émettre le certificat</button><p class="msg" id="cm"></p></form>
+  <h3>Certificats émis</h3><div class="t" id="cl"></div>
+  <h3>Ancrage sur Cardano <span class="tag wn" id="netTag"></span></h3><p class="mut" id="pend"></p>
+  <div class="g"><label>Portefeuille (CIP-30)<select id="wsel"></select></label><label>Clé Blockfrost du réseau (conservée pour cette session seulement)<input id="bfk" type="password" autocomplete="off"></label></div>
+  <button class="b s" id="wcon">Connecter le portefeuille</button><button class="b" id="anc">Ancrer les certificats en attente</button><p class="msg" id="am"></p>
+  <details style="margin-top:10px"><summary>Mode manuel (sans portefeuille dans le navigateur)</summary><button class="b s" id="prep">Préparer l'ancre</button><div id="prepres" class="hid"><pre id="meta"></pre>
+  <label>Hash de la transaction envoyée<input id="tx" class="m"></label><button class="b s" id="txs">Enregistrer l'ancre</button></div></details></section>
+</div>
+</main>
+
+<script src="js/gc-config.js"></script><script src="js/vendor/supabase.js"></script><script src="js/gc-core.js"></script>
+<script>
+(function(){
+"use strict";
+var C=window.GC,G=window.GCore,$=function(i){return document.getElementById(i)},esc=G.esc,sb,user,posts=[],certs=[];
+var NET=(C.NETWORK||'Preprod')==='Mainnet'?{n:'Mainnet',db:'mainnet',id:1,bf:'https://cardano-mainnet.blockfrost.io/api/v0'}:{n:'Preprod',db:'preprod',id:0,bf:'https://cardano-preprod.blockfrost.io/api/v0'};
+var LUCID='https://unpkg.com/lucid-cardano@0.10.7/web/mod.js';
+function note(id,t,ok){var e=$(id);e.style.color=ok?'var(--ok)':'var(--bad)';e.textContent=t}
+if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(C.SUPABASE_URL||'')||String(C.SUPABASE_ANON_KEY).indexOf('COLLE_ICI')>=0){note('lm','Renseignez js/gc-config.js avant de vous connecter.');$('lf').querySelector('button').disabled=true}
+else sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:true}});
+
+async function gate(){
+  var s=await sb.auth.getSession();user=s.data.session&&s.data.session.user;if(!user)return;
+  var p=await sb.from('profiles').select('role,full_name').eq('id',user.id).maybeSingle();
+  if(!p.data||p.data.role!=='admin'){note('lm','Accès refusé : ce compte n\'est pas administrateur.');await sb.auth.signOut();return}
+  $('login').classList.add('hid');$('app').classList.remove('hid');$('who').textContent=user.email;$('out').style.display='';
+  $('netTag').textContent='réseau : '+NET.n;stats();loadPosts();loadCerts();fillW()}
+$('lf').addEventListener('submit',async function(e){e.preventDefault();var r=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+  if(r.error)note('lm','Identifiants incorrects.');else{$('lp').value='';gate()}});
+$('out').addEventListener('click',async function(){await sb.auth.signOut();location.reload()});
+$('tabs').addEventListener('click',function(e){var t=e.target.dataset.t;if(!t)return;[].forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.t===t)});
+  ['stats','posts','certs'].forEach(function(x){$('p-'+x).classList.toggle('hid',x!==t)})});
+
+/* ---------- Audience ---------- */
+function tbl(id,rows){$(id).innerHTML=rows.length?'<table>'+rows.map(function(r){return'<tr><td>'+esc(r.k)+'</td><td><b>'+esc(r.v)+'</b></td></tr>'}).join('')+'</table>':'<p class="mut">Aucune donnée.</p>'}
+async function stats(){
+  var r=await sb.rpc('admin_stats',{p_days:+$('days').value});if(r.error){$('kp').innerHTML='<p>Erreur de chargement.</p>';return}var s=r.data;
+  $('kp').innerHTML=[['Sessions aujourd\'hui',s.today.sessions],['Pages vues aujourd\'hui',s.today.views],['Sessions (période)',s.totals.sessions],['Pages vues (période)',s.totals.views],['Comptes créés',s.accounts]]
+    .map(function(k){return'<div class="k"><b>'+esc(k[1])+'</b><span>'+esc(k[0])+'</span></div>'}).join('');
+  var mx=Math.max.apply(null,[1].concat(s.daily.map(function(d){return d.views})));
+  $('chart').innerHTML=s.daily.map(function(d){return'<i title="'+esc(d.d)+' : '+esc(d.sessions)+' sessions, '+esc(d.views)+' pages vues" style="height:'+Math.max(3,d.views/mx*100)+'%"><i class="v" style="height:'+Math.max(3,(d.sessions/d.views)*100)+'%;background:#4c1d95;opacity:.85"></i></i>'}).join('');
+  tbl('tp',s.pages);tbl('tr',s.refs);tbl('td',s.devices)}
+$('days').addEventListener('change',stats);
+
+/* ---------- Articles ---------- */
+function slugify(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)}
+async function loadPosts(){var r=await sb.from('posts').select('*').order('created_at',{ascending:false});posts=r.data||[];
+  $('pl').innerHTML=posts.length?'<table><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th></th></tr>'+posts.map(function(p,i){return'<tr><td>'+esc(p.title)+'</td><td>'+esc(p.category)+'</td><td><span class="tag '+(p.published?'ok':'wn')+'">'+(p.published?'Publié':'Brouillon')+'</span></td><td><button class="b s sm" data-e="'+i+'">Modifier</button></td></tr>'}).join('')+'</table>':'<p class="mut">Aucun article.</p>'}
+function fillP(p){p=p||{};$('pf').classList.remove('hid');$('pid').value=p.id||'';$('pt').value=p.title||'';$('ps').value=p.slug||'';$('pc').value=p.category||'actualite';$('px').value=p.excerpt||'';$('pu').value=p.cover_url||'';$('pb').value=p.body||'';$('pp').checked=!!p.published;$('pd').classList.toggle('hid',!p.id);$('pvv').classList.add('hid')}
+$('pl').addEventListener('click',function(e){var i=e.target.dataset.e;if(i!==undefined)fillP(posts[+i])});$('newp').addEventListener('click',function(){fillP()});
+$('pt').addEventListener('input',function(){if(!$('pid').value)$('ps').value=slugify($('pt').value)});
+$('pv').addEventListener('click',function(){$('pvv').classList.remove('hid');$('pvv').innerHTML='<h2>'+esc($('pt').value)+'</h2>'+G.md($('pb').value)});
+$('pf').addEventListener('submit',async function(e){e.preventDefault();var id=$('pid').value,pub=$('pp').checked,old=posts.filter(function(p){return p.id===id})[0];
+  var row={title:$('pt').value.trim(),slug:$('ps').value.trim(),category:$('pc').value,excerpt:$('px').value.trim()||null,cover_url:$('pu').value.trim()||null,body:$('pb').value,published:pub,published_at:pub?((old&&old.published_at)||new Date().toISOString()):null};
+  var r=id?await sb.from('posts').update(row).eq('id',id):await sb.from('posts').insert(row);
+  if(r.error)note('pm',/duplicate/i.test(r.error.message)?'Cette adresse existe déjà.':'Enregistrement impossible : '+r.error.message);else{note('pm','Enregistré.',1);fillP();loadPosts()}});
+$('pd').addEventListener('click',async function(){if(!confirm('Supprimer définitivement cet article ?'))return;var r=await sb.from('posts').delete().eq('id',$('pid').value);if(!r.error){fillP();$('pf').classList.add('hid');loadPosts()}});
+
+/* ---------- Certificats ---------- */
+async function loadCerts(){var r=await sb.from('certificates').select('*').order('created_at',{ascending:false}).limit(300);certs=r.data||[];
+  var pend=certs.filter(function(c){return!c.batch_id});$('pend').textContent=pend.length+' certificat(s) en attente d\'ancrage.';
+  $('cl').innerHTML=certs.length?'<table><tr><th>Code</th><th>Titulaire</th><th>Intitulé</th><th>Date</th><th>Ancrage</th><th></th></tr>'+certs.map(function(c){return'<tr><td class="m">'+esc(c.code)+'</td><td>'+esc(c.holder_name)+'</td><td>'+esc(c.title)+'</td><td>'+esc(c.issued_on)+'</td><td><span class="tag '+(c.batch_id?'ok':'wn')+'">'+(c.batch_id?'Ancré':'En attente')+'</span></td><td><button class="b s sm" data-l="'+esc(c.code)+'">Copier le lien</button></td></tr>'}).join('')+'</table>':'<p class="mut">Aucun certificat.</p>'}
+$('cl').addEventListener('click',function(e){var c=e.target.dataset.l;if(c&&navigator.clipboard)navigator.clipboard.writeText(location.origin+location.pathname.replace('admin.html','')+'certificat.html?code='+c)});
+$('cf').addEventListener('submit',async function(e){e.preventDefault();
+  var c={code:G.genCode(),holder_name:$('cn').value.trim(),kind:$('ck').value,title:$('ct').value.trim(),issued_on:$('cd').value,issuer:'GenderChain RDC'};
+  c.hash=G.certHash(c);c.holder_email=$('ce').value.trim()||null;
+  var r=await sb.from('certificates').insert(c);if(r.error)note('cm','Émission impossible : '+r.error.message);else{note('cm','Certificat émis : '+c.code,1);$('cf').reset();loadCerts()}});
+
+/* Ancrage : racine de Merkle des certificats en attente, écrite dans une transaction Cardano */
+function pending(){return certs.filter(function(c){return!c.batch_id})}
+function snap(){var P=pending(),lv=P.map(function(c){return G.leaf(c.hash)});return{ids:P.map(function(c){return c.id}),leaves:lv,root:G.root(lv),n:P.length}}
+function metaFor(s){return{"674":{"msg":["GenderChain certs n="+s.n,s.root]}}}
+async function save(s,tx){
+  var a=await sb.from('anchors').insert({root:s.root,n:s.n,leaves:s.leaves,tx_hash:tx,network:NET.db}).select('id').single();if(a.error)throw a.error;
+  var u=await sb.from('certificates').update({batch_id:a.data.id}).in('id',s.ids);if(u.error)throw u.error}
+function fillW(){var c=window.cardano||{},n=Object.keys(c).filter(function(k){return c[k]&&typeof c[k].enable==='function'});
+  $('wsel').innerHTML=n.length?n.map(function(k){return'<option value="'+esc(k)+'">'+esc(c[k].name||k)+'</option>'}).join(''):'<option value="">Aucun portefeuille détecté</option>'}
+var wallet=null;
+$('wcon').addEventListener('click',async function(){var n=$('wsel').value;if(!n){note('am','Aucun portefeuille CIP-30 détecté. Utilisez le mode manuel.');return}
+  try{var api=await window.cardano[n].enable(),id=await api.getNetworkId();
+    if(id!==NET.id){wallet=null;note('am','Refusé : ce portefeuille n\'est pas sur le réseau '+NET.n+'.');return}wallet=api;note('am','Portefeuille connecté ('+NET.n+').',1)}catch(x){wallet=null;note('am','Connexion impossible.')}});
+$('anc').addEventListener('click',async function(){var s=snap(),key=$('bfk').value.trim(),b=this;
+  if(!s.n){note('am','Aucun certificat en attente.');return}if(!wallet){note('am','Connectez d\'abord un portefeuille.');return}if(!key){note('am','Saisissez la clé Blockfrost du réseau '+NET.n+'.');return}
+  if(!confirm('Ancrer '+s.n+' certificat(s) sur Cardano '+NET.n+' ?\nRacine : '+s.root.slice(0,16)+'…'+(NET.id?'\nATTENTION : réseau principal, des frais réels en ADA seront débités.':'')))return;
+  b.disabled=true;note('am','Construction de la transaction…',1);
+  try{var L=await import(LUCID),lucid=await L.Lucid.new(new L.Blockfrost(NET.bf,key),NET.n);lucid.selectWallet(wallet);var addr=await lucid.wallet.address();
+    var tx=await lucid.newTx().payToAddress(addr,{lovelace:1500000n}).attachMetadata(674,metaFor(s)["674"]).complete();note('am','Signez dans votre portefeuille…',1);
+    var hash=await (await tx.sign().complete()).submit();await save(s,hash);note('am','Ancré. Transaction : '+hash,1);loadCerts()}
+  catch(x){note('am','Échec : '+(x&&x.message||x))}b.disabled=false});
+var P=null;
+$('prep').addEventListener('click',function(){P=snap();if(!P.n){alert('Aucun certificat en attente.');return}$('prepres').classList.remove('hid');$('meta').textContent=JSON.stringify(metaFor(P),null,2)});
+$('txs').addEventListener('click',async function(){var h=$('tx').value.trim().toLowerCase();if(!P||!/^[0-9a-f]{64}$/.test(h)){alert('Préparez l\'ancre et collez un hash de 64 caractères hexadécimaux.');return}
+  try{await save(P,h);P=null;$('tx').value='';alert('Ancre enregistrée.');loadCerts()}catch(x){alert('Échec : '+x.message)}});
+
+if(sb)gate();
+})();
+</script>
+</body>
+</html>
