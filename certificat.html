@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Vérifier un certificat GenderChain</title>
+<meta name="description" content="Vérifiez l'authenticité d'un certificat GenderChain RDC, ancré sur la blockchain Cardano.">
+<style>
+:root{--ink:#1b1730;--bg:#f5f3fb;--line:#ded8f0;--ac:#6d28d9;--ok:#157347;--bad:#b3261e;--mut:#625c7a}
+*{box-sizing:border-box;margin:0;padding:0}body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:680px;margin:0 auto;padding:28px 16px}h1{font-size:1.5rem;margin-bottom:6px}.mut{color:var(--mut);font-size:.9rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:16px}
+form{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}input{flex:1;min-width:200px;padding:11px;border:1px solid #cfc7ee;border-radius:10px;font:inherit;text-transform:uppercase}
+button{border:0;background:var(--ac);color:#fff;padding:11px 18px;border-radius:10px;font:700 .95rem inherit;cursor:pointer}
+.st{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:.85rem}.ok{background:#dcf3e6;color:var(--ok)}.wn{background:#fdebd0;color:#b45309}.bd{background:#fadbd8;color:var(--bad)}
+dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:14px 0;font-size:.92rem}dt{color:var(--mut)}.m{font-family:ui-monospace,monospace;font-size:.78rem;word-break:break-all}
+ul{margin:10px 0 0 18px;font-size:.88rem}a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main class="w">
+<h1>Vérifier un certificat GenderChain</h1>
+<p class="mut">Saisissez le code figurant sur le certificat. La vérification recalcule l'empreinte dans votre navigateur et contrôle qu'elle fait partie d'un lot inscrit sur la blockchain Cardano.</p>
+<form id="f"><input id="code" placeholder="GC-XXXXXXXXXX" maxlength="13" autocomplete="off" required><button type="submit">Vérifier</button></form>
+<div id="res" class="card" style="display:none" role="status"></div>
+<p class="mut" style="margin-top:18px"><a href="./">← Retour au site GenderChain</a></p>
+</main>
+<script src="js/gc-config.js"></script><script src="js/vendor/supabase.js"></script><script src="js/gc-core.js"></script>
+<script>
+(function(){
+"use strict";
+var C=window.GC,G=window.GCore,esc=G.esc,$=function(i){return document.getElementById(i)};
+var okCfg=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(C.SUPABASE_URL||'')&&String(C.SUPABASE_ANON_KEY).indexOf('COLLE_ICI')<0;
+var sb=okCfg?window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:false}}):null;
+function show(h){var r=$('res');r.style.display='block';r.innerHTML=h}
+async function check(code){
+  code=code.trim().toUpperCase();
+  if(!/^GC-[A-Z0-9]{10}$/.test(code)){show('<span class="st bd">Code invalide</span><p class="mut">Le code doit ressembler à GC-ABCDE12345.</p>');return}
+  if(!sb){show('<span class="st wn">Service indisponible</span>');return}
+  show('Vérification…');
+  var r=await sb.rpc('verify_certificate',{p_code:code});
+  if(r.error){show('<span class="st wn">Erreur de service</span><p class="mut">Réessayez dans un instant.</p>');return}
+  var c=r.data;if(!c||c.error){show('<span class="st bd">Certificat introuvable</span><p class="mut">Aucun certificat ne porte ce code. Vérifiez la saisie.</p>');return}
+  var calc=G.certHash(c),intact=calc===c.hash,a=c.anchor,inLot=false,rootOk=false;
+  if(a&&Array.isArray(a.leaves)){inLot=a.leaves.indexOf(G.leaf(c.hash))>=0;rootOk=G.root(a.leaves)===a.root}
+  var checks=[[intact,'Les informations correspondent à l\'empreinte enregistrée'],
+              [!a||inLot,a?'L\'empreinte fait partie du lot ancré':'Pas encore ancré sur la blockchain'],
+              [!a||rootOk,a?'La racine du lot est recalculée et identique':'']].filter(function(x){return x[1]});
+  var status=!intact?['bd','Informations modifiées : ne pas se fier à ce certificat']:(a&&inLot&&rootOk&&a.tx_hash)?['ok','Authentique et ancré sur Cardano']:(a&&(!inLot||!rootOk))?['bd','Incohérence avec le lot ancré']:['wn','Authentique, en attente d\'ancrage sur la blockchain'];
+  show('<span class="st '+status[0]+'">'+esc(status[1])+'</span><dl><dt>Titulaire</dt><dd>'+esc(c.holder_name)+'</dd><dt>Intitulé</dt><dd>'+esc(c.title)+'</dd><dt>Type</dt><dd>'+esc(c.kind)+'</dd><dt>Délivré le</dt><dd>'+esc(c.issued_on)+'</dd><dt>Émetteur</dt><dd>'+esc(c.issuer)+'</dd><dt>Code</dt><dd class="m">'+esc(c.code)+'</dd><dt>Empreinte</dt><dd class="m">'+esc(c.hash)+'</dd>'
+   +(a&&a.tx_hash?'<dt>Transaction</dt><dd class="m"><a href="'+esc(G.explorer(a.network,a.tx_hash))+'" target="_blank" rel="noopener noreferrer">'+esc(a.tx_hash)+'</a><br>Réseau : '+esc(a.network)+' · Racine du lot : '+esc(a.root)+'</dd>':'')+'</dl><ul>'
+   +checks.map(function(x){return'<li>'+(x[0]?'✓ ':'✗ ')+esc(x[1])+'</li>'}).join('')+'</ul>'
+   +(a&&a.tx_hash?'<p class="mut" style="margin-top:10px">Pour une vérification indépendante, ouvrez la transaction dans l\'explorateur et comparez les métadonnées (message numéro 674) avec la racine du lot ci-dessus.</p>':''))}
+$('f').addEventListener('submit',function(e){e.preventDefault();check($('code').value);history.replaceState(null,'','?code='+encodeURIComponent($('code').value.trim().toUpperCase()))});
+var q=new URLSearchParams(location.search).get('code');if(q){$('code').value=q;check(q)}
+})();
+</script>
+</body>
+</html>
